@@ -1,5 +1,6 @@
 # ['25 VLDB] Déjà Vu: Efficient Video-Language Query Engine with Learning-based Inter-Frame Computation Reuse
-This repository contains artifact for the paper "Déjà Vu: Efficient Video-Language Query Engine with Learning-based Inter-Frame Computation Reuse".
+This repository provides the artifact for the paper "Déjà Vu: Efficient Video-Language Query Engine with Learning-based Inter-Frame Computation Reuse".
+It walks through dataset preparation, feature extraction, training, evaluation, and plotting for the NextQA experiments.
 
 ## Table of Contents
 1. [Prerequisites](#1-prerequisites)
@@ -8,37 +9,39 @@ This repository contains artifact for the paper "Déjà Vu: Efficient Video-Lang
 4. [Extracting input features for training](#4-extracting-input-features-for-training)
 5. [Extracting compressed features](#5-extracting-compressed-features)
 6. [Training ReuseViT](#6-training-reusevit)
-7. [Extracting ReuseViT and baselines for Testing](#7-extracting-reusevit-and-baselines-for-testing)
+7. [Extracting ReuseViT and baselines for testing](#7-extracting-reusevit-and-baselines-for-testing)
 8. [Running end tasks](#8-running-end-tasks)
    - [Original](#8-1-original)
    - [ReuseViT](#8-2-reusevit)
-   - [Diffrate](#8-3-diffrate)
-   - [Eventful](#8-4-eventful)
-   - [CMC](#8-5-cmc)
+   - [Eventful](#8-3-eventful)
+   - [CMC](#8-4-cmc)
 9. [Plotting graph](#9-plotting-graph)
 
 ### 1. Prerequisites
 #### 1-1. Clone and build docker image
 ```
 git clone https://github.com/anonymous-dejavu/dejavu
+cd dejavu
+git submodule update --init --recursive
+
 cd docker
 ./build.sh
 ```
 
-#### 1-2. Lanuch docker container
-We require large amount of storage to store the extracted features, so we recommend launching docker containers with mounting option.
+#### 1-2. Launch docker container
+We require a large amount of storage to keep the extracted features, so we recommend launching the Docker container with a mounted volume.
 ```
-# refer to the example script to launch docker container
+# Refer to the example script to launch the Docker container.
 ./launch.sh
 ```
 
-#### 1-3. Set root of the path
-From this point on, we assume the code is running inside the docker container.
+#### 1-3. Set data root path
+From this point on, unless noted otherwise, we assume the commands are run inside the Docker container.
 ```
 cd /workspace/configs/paths
 vim data.yaml
 ```
-Set `data_dir` to your desired path, the storage should be larger than 2TB.
+Set `data_dir` to your desired path. The storage should be at least 2 TB.
 
 ## Preparing Datasets
 ### 2. Downloading videos
@@ -64,7 +67,7 @@ python -m src.scripts.transcode split=test dry_run=false
 cd /workspace
 python -m src.scripts.extract dry_run=false
 python -m src.scripts.extract split=val dry_run=false
-python -m src.scripts.extract split=test target_features=\'i,o\' num_gpus=4 num_workers=32 dry_run=false
+python -m src.scripts.extract split=test target_features='i,o' num_gpus=4 num_workers=32 dry_run=false
 ```
 
 ### 5. Extracting compressed features
@@ -72,10 +75,10 @@ python -m src.scripts.extract split=test target_features=\'i,o\' num_gpus=4 num_
 cd /workspace
 python -m src.scripts.extract_compressed dry_run=false
 python -m src.scripts.extract_compressed split=val dry_run=false
-python -m src.scripts.extract_compressed split=test dry_run=false 
+python -m src.scripts.extract_compressed split=test dry_run=false
 ```
 
-Check if dataset info is populated correctly
+Check that dataset info is populated correctly.
 ```
 python -m src.data.components.nextqa +split=train +fps=2 +base_model_name=openai/clip-vit-large-patch14 +return_compressed=true +regenerate_dataset_info=false
 python -m src.data.components.nextqa +split=val +fps=2 +base_model_name=openai/clip-vit-large-patch14 +return_compressed=true +regenerate_dataset_info=false
@@ -93,16 +96,16 @@ done
 ```
 
 #### 6-2. Checkpoints
- - [ReuseViT checkpoints](https://drive.google.com/drive/folders/1WmD7kqUI_mi5RFmFQWYI6CBYizX9PFrh?usp=drive_link)
+- [ReuseViT checkpoints](https://drive.google.com/drive/folders/1WmD7kqUI_mi5RFmFQWYI6CBYizX9PFrh?usp=drive_link)
 
- Place the checkpoints under `${data_dir}/checkpoints/nextqa`.
- ```
- mkdir -p ${data_dir}/checkpoints/nextqa
- # Download the checkpoints and place them under ${data_dir}/checkpoints/nextqa
- ls ${data_dir}/checkpoints/nextqa # should look like nexqa-68.ckpt nextqa-85.ckpt nextqa-93.ckpt nextqa-95.ckpt
- ```
+Place the checkpoints under `${data_dir}/checkpoints/nextqa`.
+```
+mkdir -p ${data_dir}/checkpoints/nextqa
+# Download the checkpoints and place them under ${data_dir}/checkpoints/nextqa
+ls ${data_dir}/checkpoints/nextqa # should look like nextqa-68.ckpt nextqa-85.ckpt nextqa-93.ckpt nextqa-95.ckpt
+```
 
-### 7. Extracting ReuseViT and baselines for Testing
+### 7. Extracting ReuseViT and baselines for testing
 #### 7-1. ReuseViT
 ```
 cd /workspace
@@ -113,8 +116,8 @@ done
 ```
 
 #### 7-2. DiffRate
-For running the DiffRate, one should train the model to determine the pruning and merging decision.
-For now, we provide the log we trained [here](https://drive.google.com/file/d/1jD_UbS5lPeQ7DSQ47JRJukgNihUx6D63/view?usp=drive_link), and plan on sharing the code to train DiffRate.
+To run DiffRate, one should first obtain the pruning and merging decisions.
+For now, we provide the precomputed logs [here](https://drive.google.com/file/d/1jD_UbS5lPeQ7DSQ47JRJukgNihUx6D63/view?usp=drive_link), and plan on sharing the code to train DiffRate.
 ```
 mkdir -p ${data_dir}/checkpoints/diffrate
 tar xvzf nextqa.tar.gz -C ${data_dir}/checkpoints/diffrate
@@ -142,13 +145,15 @@ done
 ```
 
 ### 8. Running end tasks
-First, build docker container for running the end tasks.
+First, build and launch the Docker container for the end tasks.
+The following two commands are run on the host machine.
 ```
 cd docker/next-gqa
 ./build.sh
 ./launch.sh
 ```
-We assume the following commands are run inside the docker container.
+Make sure the `third_parties/NExT-GQA` submodule is initialized before this step.
+We assume the following commands are run inside the Docker container.
 
 ##### 8-1. Original
 ```
@@ -166,26 +171,26 @@ for item in "${items[@]}"; do
 done
 ```
 
-#### 8-4. Eventful
+##### 8-3. Eventful
 ```
-items=$(seq 1 15)
-for item in "${items[@]}"; do
-    ./shells/next_test_dual.sh eventful-$((item*10)) 2>&1 | tee log_eventful_$item.txt &
+for item in $(seq 1 15); do
+    target=$((item*10))
+    ./shells/next_test_dual.sh eventful_${target} 2>&1 | tee log_eventful_${target}.txt &
 done
 ```
 
-#### 8-5. CMC
+##### 8-4. CMC
 ```
-items=$(seq 3 3 45)
-for k in "${items[@]}"; do
-    ./shells/next_test_dual.sh cmc-$threshold 2>&1 | tee log_cmc_$threshold.txt &
+for k in $(seq 3 3 45); do
+    threshold="-$k"
+    ./shells/next_test_dual.sh cmc_${threshold} 2>&1 | tee log_cmc_${threshold}.txt &
 done
 ```
 
 ### 9. Plotting graph
 ```
 cd /workspace/scripts
-python plot_nextqa.py
+python plot-nextqa.py
 ```
-After running the code, one should be able to see the results like the following.
+After running the script, you should see results similar to the following.
 ![image](assets/nextqa.png)
